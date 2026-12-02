@@ -25,7 +25,7 @@ FACE, LIGHT, MID, DARK, WHITE, NAVY = (192, 192, 192), (255, 255, 255), (128, 12
 GREEN, GRID, TEAL = (0, 255, 0), (0, 72, 0), (0, 96, 96)
 NONE = (1, 2, 3)  # transparent key colour
 
-ABOUT = [
+ABOUT_RU = [
     'Сисадмин и радиолюбитель из Алматы.',
     'Подрабатываю младшим системным администратором в частной школе: перевёл видеонаблюдение '
     'с китайских облаков на свой Frigate, завёл учёт техники с термоэтикетками и сделал табло с расписанием.',
@@ -33,6 +33,33 @@ ABOUT = [
     'В эфире: MeshCore на LoRa 868 МГц. Мой рекорд прямой связи 77 км, рекорд Казахстана 130 км.',
     'Больше обо мне на itsmarker.tech: там рабочий стол KDE 1.1, такой же, как у меня на HP nx6110 2005 года.',
 ]
+ABOUT_EN = [
+    'Sysadmin and ham radio enthusiast from Almaty, Kazakhstan.',
+    'I work part-time as a junior system administrator at a private school: moved the CCTV off Chinese clouds '
+    'onto our own Frigate, set up an equipment inventory with thermal labels and built a schedule board.',
+    'At home: Proxmox on an old Mac mini, Home Assistant and lamps on ESPHome that never talk to the cloud.',
+    'On the air: MeshCore on LoRa 868 MHz. My direct-link record is 77 km, the record in Kazakhstan is 130 km.',
+    'More about me at itsmarker.tech: it is a KDE 1.1 desktop, the same one I run on a 2005 HP nx6110.',
+]
+
+T = {
+    'ru': dict(num=lambda n: num(n), about=ABOUT_RU, file='обо_мне.txt', m_edit=('Файл', 'Правка', 'Настройки', 'Справка'),
+               m_kfm=('Файл', 'Правка', 'Вид', 'Перейти', 'Закладки', 'Справка'), m_top=('Файл', 'Вид', 'Обновить', 'Справка'),
+               addr='Адрес:', line='Строка {l}, столбец {c}', ins='ВСТ',
+               objs=lambda n, more: f'{n} {plural(n, "объект", "объекта", "объектов")}  ·  ещё {more} в профиле',
+               stars=lambda n: f'{num(n)} {plural(n, "звезда", "звезды", "звёзд")}',
+               summary='Сводка', rows=('Звёзды на моих репозиториях', 'Публичные репозитории', 'Слитые PR в чужие проекты', 'Вклад за год', 'Подписчики'),
+               langs='Языки (доля в моих репозиториях)', year='Активность за год (по неделям)', upd='обновлено {d}', datefmt='%d.%m.%Y',
+               buttons={'site': 'itsmarker.tech', 'telegram': 'Telegram', 'channel': 'Канал', 'habr': 'Хабр', 'meshcore': 'MeshCore KZ'}),
+    'en': dict(num=lambda n: f'{n:,}', about=ABOUT_EN, file='about_me.txt', m_edit=('File', 'Edit', 'Options', 'Help'),
+               m_kfm=('File', 'Edit', 'View', 'Go', 'Bookmarks', 'Help'), m_top=('File', 'View', 'Refresh', 'Help'),
+               addr='Location:', line='Line {l}, Col {c}', ins='INS',
+               objs=lambda n, more: f'{n} items  ·  {more} more on the profile',
+               stars=lambda n: f'{n:,} stars',
+               summary='Summary', rows=('Stars on my repositories', 'Public repositories', 'Merged PRs to other projects', 'Contributions, last 12 months', 'Followers'),
+               langs='Languages (share of my repositories)', year='Activity, last 12 months (by week)', upd='updated {d}', datefmt='%Y-%m-%d',
+               buttons={'site': 'itsmarker.tech', 'telegram': 'Telegram', 'channel': 'Channel', 'habr': 'Habr', 'meshcore': 'MeshCore KZ'}),
+}
 
 # the same order and icons as the projects window on itsmarker.tech
 PROJECTS = [
@@ -43,8 +70,7 @@ PROJECTS = [
     ('noctalia-sony-xm4', 'big-kmix'), ('arch-niri-setup', 'big-desktop'),
 ]
 
-BUTTONS = [('site', 'itsmarker.tech', 'www'), ('telegram', 'Telegram', 'kmail'), ('channel', 'Канал', 'mini-krn'),
-           ('habr', 'Хабр', 'readme'), ('meshcore', 'MeshCore KZ', 'mini-kppp')]
+BUTTONS = [('site', 'www'), ('telegram', 'kmail'), ('channel', 'mini-krn'), ('habr', 'readme'), ('meshcore', 'mini-kppp')]
 
 QUERY = """query($u: String!, $q: String!) {
   user(login: $u) {
@@ -184,7 +210,7 @@ class Window:
     """A kwm window: frame, title bar, optional menu bar / toolbar / location line, a body and a status bar.
     Draw on a tall canvas, then finish() crops it to the content and closes the frame."""
 
-    def __init__(self, title, mini, menu=(), tools=(), throbber=False, location=None):
+    def __init__(self, title, mini, menu=(), tools=(), throbber=False, location=None, addr='Адрес:'):
         self.img = Image.new('RGB', (W, 2000), FACE)
         self.d = ImageDraw.Draw(self.img)
         d, img = self.d, self.img
@@ -224,8 +250,8 @@ class Window:
                 paste(img, icon('kfm-kde1'), W - 30, y + 4)
             y += 32
         if location is not None:
-            F1.draw(img, 8, y + 3, 'Адрес:', DARK)
-            lx = 12 + F1.width('Адрес:')
+            F1.draw(img, 8, y + 3, addr, DARK)
+            lx = 12 + F1.width(addr)
             sunken(d, lx, y, W - 5, y + F1.h + 5)
             F1.draw(img, lx + 4, y + 3, location, DARK)
             y += F1.h + 9
@@ -261,13 +287,13 @@ def plural(n, a, b, c):
 
 
 # ───────── the windows ─────────
-def about():
-    w = Window('KEdit: /home/mark/обо_мне.txt', 'document', menu=('Файл', 'Правка', 'Настройки', 'Справка'),
+def about(t):
+    w = Window(f"KEdit: /home/mark/{t['file']}", 'document', menu=t['m_edit'],
                tools=('tb-filenew', 'tb-fileopen', '|', 'tb-editcopy', 'tb-fileprint', '|', 'tb-find', '|', 'tb-help'))
     d, img = w.d, w.img
     y0 = w.y
     lines = []
-    for p in ABOUT:
+    for p in t['about']:
         lines += F2.wrap(p, W - 34) + ['']
     lines = lines[:-1]
     lh = F2.h + 2
@@ -279,12 +305,12 @@ def about():
     # the text cursor KEdit leaves after the last word
     d.rectangle([12 + F2.width(lines[-1]) + 1, y - lh, 12 + F2.width(lines[-1]) + 1, y - lh + F2.h - 1], fill=DARK)
     w.y = y0 + 12 + len(lines) * lh + 1
-    w.status((f'Строка {len(lines)}, столбец {len(lines[-1]) + 1}', None), ('ВСТ', 40))
+    w.status((t['line'].format(l=len(lines), c=len(lines[-1]) + 1), None), (t['ins'], 40))
     return w.finish()
 
 
-def projects(s):
-    w = Window(f'kfm: https://github.com/{USER}/', 'www', menu=('Файл', 'Правка', 'Вид', 'Перейти', 'Закладки', 'Справка'),
+def projects(s, t):
+    w = Window(f'kfm: https://github.com/{USER}/', 'www', menu=t['m_kfm'], addr=t['addr'],
                tools=('tb-back', 'tb-forward', 'tb-home', '|', 'tb-reload', '|', 'tb-stop'), throbber=True,
                location=f'https://github.com/{USER}/')
     d, img = w.d, w.img
@@ -306,8 +332,8 @@ def projects(s):
             F1.draw(img, cx - F1.width(ln) // 2, ty, ln, DARK)
             ty += F1.h
         if stars:
-            t = num(stars)
-            sw = 12 + F1.width(t)
+            st_txt = t['num'](stars)
+            sw = 12 + F1.width(st_txt)
             sx = cx - sw // 2
             # GitHub's octicon star, recoloured to KDE navy and halved to the font's size
             st = star.resize((10, 10), Image.NEAREST)
@@ -316,22 +342,21 @@ def projects(s):
                 for xx in range(10):
                     if px[xx, yy][3] > 100:
                         img.putpixel((sx + xx, ty + 2 + yy), NAVY)
-            F1.draw(img, sx + 12, ty + 1, t, NAVY)
+            F1.draw(img, sx + 12, ty + 1, st_txt, NAVY)
     w.y = y0 + 8 + nrows * cell_h + 1
     n = len(rows)
-    w.status((f'{n} {plural(n, "объект", "объекта", "объектов")}  ·  ещё {s["repos"] - n} в профиле', None), (f'{num(s["stars"])} звёзд', 110))
+    w.status((t['objs'](n, s['repos'] - n), None), (t['stars'](s['stars']), 110))
     return w.finish()
 
 
-def ktop(s):
-    w = Window(f'ktop - {USER}', 'window_list', menu=('Файл', 'Вид', 'Обновить', 'Справка'))
+def ktop(s, t):
+    w = Window(f'ktop - {USER}', 'window_list', menu=t['m_top'])
     d, img = w.d, w.img
     lh = F1.h
-    rows = [('Звёзды на моих репозиториях', num(s['stars'])), ('Публичные репозитории', num(s['repos'])),
-            ('Слитые PR в чужие проекты', num(s['prs'])), ('Вклад за год', num(s['contrib'])), ('Подписчики', num(s['followers']))]
+    rows = list(zip(t['rows'], map(t['num'], (s['stars'], s['repos'], s['prs'], s['contrib'], s['followers']))))
     y = w.y + 2
     gh = len(rows) * (lh + 3) + 18
-    groupbox(img, d, 6, y, W - 7, y + gh, 'Сводка')
+    groupbox(img, d, 6, y, W - 7, y + gh, t['summary'])
     yy = y + lh + 4
     for label, value in rows:
         F1.draw(img, 16, yy, label, DARK)
@@ -344,7 +369,7 @@ def ktop(s):
     langs = s['langs'][:6]
     total = sum(v for _, v in s['langs']) or 1
     gh = len(langs) * (lh + 4) + 18
-    groupbox(img, d, 6, y, W - 7, y + gh, 'Языки (доля в моих репозиториях)')
+    groupbox(img, d, 6, y, W - 7, y + gh, t['langs'])
     yy = y + lh + 4
     for name, size in langs:
         pct = size / total * 100
@@ -354,7 +379,7 @@ def ktop(s):
         fw = round((bx1 - bx0 - 4) * pct / 100)
         if fw > 0:
             d.rectangle([bx0 + 2, yy + 2, bx0 + 1 + fw, yy + lh - 2], fill=NAVY)
-        label = f'{pct:.1f}%'.replace('.', ',')
+        label = f'{pct:.1f}%' if t is T['en'] else f'{pct:.1f}%'.replace('.', ',')
         lx = (bx0 + bx1 - F1.width(label)) // 2
         tmp = Image.new('RGB', img.size, NONE)   # KProgress: the percentage is white over the bar, black over the trough
         F1.draw(tmp, lx, yy + 1, label, WHITE)
@@ -366,7 +391,7 @@ def ktop(s):
         yy += lh + 4
     y += gh + 6
     gh = 74
-    groupbox(img, d, 6, y, W - 7, y + gh, 'Активность за год (по неделям)')
+    groupbox(img, d, 6, y, W - 7, y + gh, t['year'])
     mx0, my0, mx1, my1 = 14, y + lh + 3, W - 15, y + gh - 7
     sunken(d, mx0, my0, mx1, my1, DARK)
     ix0, iy0, ix1, iy1 = mx0 + 2, my0 + 2, mx1 - 2, my1 - 2
@@ -383,21 +408,23 @@ def ktop(s):
             x0 = ix0 + round(i * bw)
             d.rectangle([x0, iy1 - h + 1, max(x0, ix0 + round((i + 1) * bw) - 2), iy1], fill=GREEN)
     w.y = y + gh + 4
-    w.status(('itsmarker.tech', None), ('обновлено ' + dt.date.today().strftime('%d.%m.%Y'), 150))
+    w.status(('itsmarker.tech', None), (t['upd'].format(d=dt.date.today().strftime(t['datefmt'])), 150))
     return w.finish()
 
 
 def button(label, ic):
     """a raised Qt 1 push button with a mini icon, transparent around it"""
     tw = F2.width(label)
-    bw, bh = 16 + 6 + tw + 16, 26
+    iw = icon(ic).width
+    bw, bh = 8 + iw + 6 + tw + 10, 26
     img = Image.new('RGBA', (bw, bh), FACE + (255,))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, bw - 1, bh - 1], outline=DARK)
     raised(d, 1, 1, bw - 2, bh - 2)
-    paste(img, icon(ic), 8, 5)
+    ico = icon(ic)
+    paste(img, ico, 8, (bh - ico.height) // 2)
     rgb = Image.new('RGB', img.size, NONE)
-    F2.draw(rgb, 30, 4, label, DARK)
+    F2.draw(rgb, 8 + iw + 6, 4, label, DARK)
     px, rp = img.load(), rgb.load()
     for y in range(bh):
         for x in range(bw):
@@ -407,15 +434,19 @@ def button(label, ic):
 
 
 def save(im, name):
-    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).parent.mkdir(parents=True, exist_ok=True)
     im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(OUT / f'{name}.png', optimize=True)
 
 
 if __name__ == '__main__':
     stats = fetch()
-    save(about(), 'about')
-    save(projects(stats), 'projects')
-    save(ktop(stats), 'ktop')
-    for key, label, ic in BUTTONS:
-        save(button(label, ic), f'btn-{key}')
+    for lang, t in T.items():
+        save(about(t), f'{lang}/about')
+        save(projects(stats, t), f'{lang}/projects')
+        save(ktop(stats, t), f'{lang}/ktop')
+        for key, ic in BUTTONS:
+            save(button(t['buttons'][key], ic), f'{lang}/btn-{key}')
+    # the language switch at the top of each README points at the other one
+    save(button('Читать по-русски', 'flag_ru'), 'en/lang')
+    save(button('Read in English', 'flag_en'), 'ru/lang')
     print(json.dumps({k: v for k, v in stats.items() if k not in ('weeks', 'by_repo')}, ensure_ascii=False)[:300])
