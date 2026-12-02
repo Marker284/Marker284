@@ -1,0 +1,1 @@
+kde.py рисует окна для README профиля в .github/kde/out/ (workflow kde.yml, раз в сутки). Шрифты crox*.json — Cronyx Helvetica (см. CRONYX-COPYRIGHT.txt); значки и кнопки kwm в icons/ — из KDE 1 kdebase (github.com/KDE/kde1-kdebase, GPL), значки проектов — с itsmarker.tech. site.jpg — снимок itsmarker.tech.

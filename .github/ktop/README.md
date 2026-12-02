@@ -1,1 +1,0 @@
-ktop.py рисует ../../ktop.png. Шрифты crox*.json — Cronyx Helvetica (см. CRONYX-COPYRIGHT.txt), значки window_list и kwm-* — из KDE 1 kdebase (github.com/KDE/kde1-kdebase, GPL). site.jpg — снимок itsmarker.tech.
