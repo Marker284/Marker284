@@ -1,0 +1,34 @@
+name: ktop
+
+# Redraws ktop.png (GitHub stats as a KDE 1 window). Only public data is read, so the
+# workflow's own GITHUB_TOKEN is enough: there is no personal token to expire.
+on:
+  schedule:
+    - cron: "0 22 * * *"   # 03:00 in Almaty
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/ktop/**", ".github/workflows/ktop.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - run: python .github/ktop/ktop.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OUT: ktop.png
+      - name: commit if changed
+        run: |
+          git add ktop.png
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898900+github-actions[bot]@users.noreply.github.com" commit -m "ktop: обновить статистику"
+          git push
